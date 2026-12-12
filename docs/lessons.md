@@ -91,7 +91,15 @@ Lost or changed:
   back, empty the forward list of the site on the side they returned to.
 - Keep dual-owner matchers (OIDC trust lists, URL allow-lists that accept both
   `crvouga/*` and `crvouga-organization/*`). They make the next move free.
-- The org's Actions can be disabled above the org (enterprise policy/billing)
-  while every org and repo setting still reads "enabled". Symptom: dispatch
-  returns `422 Actions has been disabled for this repository` and runs stay
-  queued. This is what triggered the move back on 2026-11-21.
+
+## Actions concurrency
+
+- [GitHub's published limits](https://docs.github.com/en/actions/reference/limits#job-concurrency-limits-for-github-hosted-runners)
+  on 2026-12-12 were 20 standard hosted jobs for Free, 40 for Pro, 60 for Team
+  and 500 for Enterprise. The macOS sublimit was 5 for the first three and 50
+  for Enterprise. These are simultaneous jobs, not monthly minutes or a separate
+  allowance per repository. Support can consider increases without a transfer.
+- Distinguish a busy queue from `422 Actions has been disabled for this repository`.
+  In November 2026 even the org and repo settings showed Actions enabled. If this
+  recurs, collect run URLs and UTC timestamps and contact Support before rolling
+  back. Neither billing nor run volume was confirmed as the cause.

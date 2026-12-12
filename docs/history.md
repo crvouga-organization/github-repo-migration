@@ -3,12 +3,18 @@
 Newest first. One entry per migration; details of the running one are in
 [status.md](status.md).
 
-## 2026-11-21 — `crvouga-organization` → `crvouga` (org back to personal)
+## 2026-11-22 UTC — `crvouga-organization` → `crvouga` (org back to personal)
 
 - **Why:** GitHub Actions stopped running for the whole org on 2026-11-21
-  (~10:20 UTC): dispatches answered `422 Actions has been disabled for this
+  (November 21 local time for the rollback): dispatches answered `422 Actions has been disabled for this
   repository`, new runs stayed queued, while every org and repo Actions setting
   still read "enabled".
+- **Recovery:** new runs completed under `crvouga` after the rollback. Separately,
+  GitHub Support manually reviewed the account, changed settings and said Actions
+  should return to normal on the next sign-in. The November 21 enterprise ticket
+  was closed by December 12. Support did not identify a cause or confirm a
+  concurrency increase. The evidence shows an Actions restriction, not a confirmed
+  account-wide ban.
 - **What moved:** all 102 repos (91 public, 11 private; 5 forks, 3 archived).
   Same names, no clashes. Transfer took about 9 minutes.
 - **Tooling:** the scripts in this repo (first use).
@@ -16,6 +22,8 @@ Newest first. One entry per migration; details of the running one are in
 
 ## 2026-11-20 — `crvouga` → `crvouga-organization` (personal to org)
 
+- **Why:** use the higher GitHub-hosted Actions job limit available through
+  GitHub Enterprise Cloud (`crvouga-enterprise`).
 - **What moved:** 102 repos. Kept on the personal account: `portfolio`
   (profile repo).
 - **Tooling:** a one-off script in a scratch directory (the ancestor of
