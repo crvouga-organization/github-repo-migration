@@ -94,6 +94,11 @@ Lost or changed:
 
 ## Actions concurrency
 
+- A startup failure about payments or a spending limit is distinct from the
+  November Actions restriction. On 2026-12-12 a single manual job succeeded
+  after payment. The runner settings list was empty even during execution;
+  use overlapping job step timestamps to establish a concurrency lower bound.
+
 - [GitHub's published limits](https://docs.github.com/en/actions/reference/limits#job-concurrency-limits-for-github-hosted-runners)
   on 2026-12-12 were 20 standard hosted jobs for Free, 40 for Pro, 60 for Team
   and 500 for Enterprise. The macOS sublimit was 5 for the first three and 50

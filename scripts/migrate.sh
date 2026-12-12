@@ -42,7 +42,7 @@ is_done() { [ -f "$STATE/done/$1.$2" ]; }
 # gh with a hard timeout: a stalled connection otherwise hangs for minutes.
 ghx() { perl -e 'alarm shift; exec @ARGV' "${API_TIMEOUT:-90}" gh "$@"; }
 
-# gh api with retries on 5xx / rate limits / network errors. Errors go to the log.
+# Retry transient read failures only. Inspect failed writes before resuming.
 LAST_API_ERR=
 api() {
   local i=0 out err
@@ -50,7 +50,7 @@ api() {
   while :; do
     if out=$(ghx api "$@" 2>"$err" </dev/null); then rm -f "$err"; printf '%s' "$out"; return 0; fi
     i=$((i + 1))
-    if { [ ! -s "$err" ] || grep -qE 'HTTP (5[0-9][0-9]|429)|rate limit|abuse|timed out|connection reset|EOF' "$err"; } && [ $i -lt 5 ]; then
+    if [ "${1:-}" != -X ] && { [ ! -s "$err" ] || grep -qE 'HTTP 5[0-9][0-9]|timed out|connection reset|EOF' "$err"; } && [ $i -lt 5 ]; then
       sleep $((i * 15)); continue
     fi
     printf 'api %s: %s\n' "$*" "$(tr '\n' ' ' < "$err")" >> "$LOG"

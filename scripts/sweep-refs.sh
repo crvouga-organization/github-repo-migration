@@ -48,7 +48,13 @@ checkout() {
   local n=$1 d=$WORK/$1 def
   def=$(rec "$n" .default_branch)
   if [ -d "$d/.git" ]; then
-    git_auth -C "$d" fetch -q --depth 1 origin "$def" && git -C "$d" checkout -q -B "$def" FETCH_HEAD && git -C "$d" reset -q --hard FETCH_HEAD
+    local changes
+    changes=$(git -C "$d" status --porcelain) || return 1
+    if [ -n "$changes" ]; then
+      echo "$n: refusing to overwrite local changes in $d" >&2
+      return 1
+    fi
+    git_auth -C "$d" fetch -q --depth 1 origin "$def" && git -C "$d" checkout -q -B "$def" FETCH_HEAD
   else
     git_auth clone -q --depth 1 --branch "$def" "https://github.com/$TO/$n.git" "$d" 2>/dev/null
   fi
@@ -118,11 +124,38 @@ push_one() {
     && echo "$n: pushed $(git -C "$WORK/$n" rev-parse --short HEAD)" || { echo "$n: PUSH FAILED"; return 1; }
 }
 
+reviewed_pr() {
+  local n=$1 d=$WORK/$1 def base digest actual remote
+  def=$(rec "$n" .default_branch) || return 1
+  [ "$(rec "$n" .archived)" = false ] || return 1
+  read -r base digest < <(awk -F '\t' -v repo="$n" '$1 == repo {print $2, $4}' "$STATE/patches/manifest.tsv") || return 1
+  [ "$(git -C "$d" rev-parse HEAD)" = "$base" ] || return 1
+  [ "$(git -C "$d" remote get-url --push origin)" = "https://github.com/$TO/$n.git" ] || return 1
+  git -C "$d" diff --cached --quiet || return 1
+  git -C "$d" diff --check || return 1
+  actual=$(git -C "$d" diff --binary HEAD | shasum -a 256 | cut -d' ' -f1) || return 1
+  [ "$actual" = "$digest" ] || return 1
+  remote=$(git_auth -C "$d" ls-remote origin "refs/heads/$def" "refs/heads/$BRANCH") || return 1
+  [ "$remote" = "$base"$'\t'"refs/heads/$def" ] || return 1
+  git -C "$d" switch -q -c "$BRANCH" || return 1
+  git -C "$d" diff --name-only HEAD > "$d/.git/sweep-changed" || return 1
+  commit_one "$n" || return 1
+  actual=$(git -C "$d" diff --binary "$base" HEAD | shasum -a 256 | cut -d' ' -f1) || return 1
+  [ "$actual" = "$digest" ] || return 1
+  git_auth -C "$d" push -q -u origin "HEAD:refs/heads/$BRANCH" || return 1
+  gh pr create -R "$TO/$n" --head "$BRANCH" --base "$def" --draft --title "${MSG%%$'\n'*}" --body "$PR_BODY"
+}
+
 cmd=${1:-}; shift || true
 list=${*:-$(for f in "$STATE"/repo/*.json; do jq -r .name "$f"; done)}
 case "$cmd" in
+  reviewed-pr) [ "$#" = 1 ] && reviewed_pr "$1" || exit 1 ;;
   scan) for n in $list; do scan_one "$n"; done ;;
-  diff) for n in $list; do apply_one "$n" && git -C "$WORK/$n" --no-pager diff; git -C "$WORK/$n" checkout -q . 2>/dev/null; done ;;
+  diff) for n in $list; do
+    apply_one "$n" || continue
+    git -C "$WORK/$n" --no-pager diff
+    git -C "$WORK/$n" checkout -q . || exit 1
+  done ;;
   push)
     for n in $list; do
       archived_skip "$n" && continue

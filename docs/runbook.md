@@ -66,8 +66,24 @@ owner, and it resolves old repo names to the current name.
 **sweep-refs.sh** shallow-clones each repo and reports the lines that name the
 old owner. `scan` first, read `state/$FROM--$TO/refs/<repo>.txt`, then `diff
 <repo>` to see the exact change, then `push <repo>` (direct to the default
-branch) or `pr <repo>` (branch + pull request). Lines that name **both** owners
-are left alone on purpose and listed as `REVIEW`.
+branch) or `pr <repo>` (branch + pull request). Save reviewed changes separately;
+the sweep refuses dirty scratch clones. Inspect dual-owner trust lists manually.
+
+The reference fixer preserves GHCR paths by default. Only set `IMAGES` to a
+reviewed list of exact image names (including nested paths) after checking
+consumer access, tag digests and publisher access at the destination. A private
+copy is not a substitute for an anonymously pulled production image. Verify npm
+publisher claims separately from package scopes, which do not follow GitHub
+ownership. Never give CI a workstation login to fix a package permission error.
+
+For a manually reviewed tracked diff in an existing scratch clone, use
+`BRANCH=agent/<task> MSG='fix(ci): ...' PR_BODY='...' scripts/sweep-refs.sh reviewed-pr <repo>`
+with `FROM` and `TO` set. This expects `patches/manifest.tsv` under the state
+directory (tab-separated repository, base SHA, file count, SHA-256 of
+`git diff --binary HEAD`). It compares the reviewed diff before and after
+committing, checks the destination and remote base, then pushes a new branch
+and opens a draft. If interrupted, inspect the branch and PR before resuming;
+do not repeat a push or create a duplicate PR.
 
 **pages-redirect-site.sh** generates a tiny static site for
 `<old-owner>.github.io` that forwards `/<repo>/...` to

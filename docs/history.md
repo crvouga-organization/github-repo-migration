@@ -3,6 +3,14 @@
 Newest first. One entry per migration; details of the running one are in
 [status.md](status.md).
 
+## 2026-12-12 — `crvouga` → `crvouga-organization`
+
+- **Why:** higher hosted Actions concurrency. After Support's resolution, a
+  separate billing issue was cleared and 65 concurrent jobs succeeded.
+- **Scope:** all 106 personal repositories, including archived repositories,
+  forks and the repositories normally excluded by the runbook. See
+  [current status](status.md) for verification and follow-up.
+
 ## 2026-11-22 UTC — `crvouga-organization` → `crvouga` (org back to personal)
 
 - **Why:** GitHub Actions stopped running for the whole org on 2026-11-21
