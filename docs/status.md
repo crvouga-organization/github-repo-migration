@@ -2,12 +2,21 @@
 
 Single source of truth for the running migration. Update it as work lands.
 
-**Last updated:** 2026-11-22 05:45 UTC
+**Last updated:** 2026-12-12 (Support follow-up only; migration checklist as of 2026-11-22 05:45 UTC)
 **State:** repos moved and verified; machines repointed; **reference fixes inside repos in progress.**
 
 Local state for this run (not in git): `state/crvouga-organization--crvouga/` on
 the MacBook Air checkout that ran it — snapshots (`repo/`), verification
 (`verify/`), leftover references per repo (`refs/`), log (`migrate.log`).
+
+## Before moving back to the organization
+
+The [Actions incident](history.md) is resolved per Support. The repos remain
+under `crvouga`. As of 2026-12-12 the organization API returned `plan.name: free`;
+the available token could not verify `crvouga-enterprise` membership or the
+personal plan. Confirm the effective plan and job limit with the enterprise
+owner or Support before transferring anything. A Free organization offers no
+concurrency gain over a Free or Pro personal account.
 
 ## Done ✅
 
@@ -28,7 +37,7 @@ the MacBook Air checkout that ran it — snapshots (`repo/`), verification
 
 - [x] `gig-log` and `match-three` are live at `https://crvouga.github.io/<repo>/`.
 - [x] `crvouga/crvouga.github.io` no longer forwards to the org (it would have looped). Unknown paths go to `github.com/crvouga`.
-- [x] `crvouga-organization/crvouga-organization.github.io` created to forward `crvouga-organization.github.io/<repo>/…` → `crvouga.github.io/<repo>/…`. **Not serving yet:** Pages builds are an Actions job, and Actions is disabled for the org. It starts working by itself if the org's Actions comes back. Those URLs existed for less than a day.
+- [x] `crvouga-organization/crvouga-organization.github.io` created to forward `crvouga-organization.github.io/<repo>/…` → `crvouga.github.io/<repo>/…`. The Actions restriction blocked the original Pages build. Deployment after Support's fix is unverified.
 
 ### Machines
 
@@ -109,7 +118,7 @@ triggers a publish that calls into `personal`.
 2. ~~GitHub Apps~~ **nothing to do.** No repo has had an app-created deployment since 2026-09-22 (Vercel, one repo) / 2026-05-21 (Railway); deploys go through `personal` now. Two 2021 Heroku webhooks (gamezilla-app, screenshot-service) answer 404 on every delivery, before and after the move: dead integrations.
 3. **npm trusted publishers for mockingbird (needs your npm 2FA).** All `@crvouga/mockingbird*` packages (133) were published from the org on 2026-11-21, which re-pointed their trusted publisher at `crvouga-organization/mockingbird`. Release from `crvouga/mockingbird` fails with `ENEEDAUTH` until you run, in an up-to-date mockingbird checkout: `npm login && bun run release:seed -- --trust-only`. Then dispatch Release on the head. dev-fleet needs nothing: `@crvouga/dev-fleet@0.9.5` published from `crvouga/dev-fleet` after the move. Optional: `npm trust list @crvouga/dev-fleet` and revoke an entry naming the org, if one exists.
 4. **Org container images**: 61 images were copied to `ghcr.io/crvouga-organization` (private). Four repos published there since (atlas, pillbox, normalizer.app, moviefinder.app-go); their newest images are only in the org until those repos publish to `ghcr.io/crvouga` again. Delete the org copies once nothing pulls from them: <https://github.com/orgs/crvouga-organization/packages>.
-5. **Why Actions was disabled for the org** is still unknown (enterprise policy or billing; the token cannot see the enterprise). Check <https://github.com/enterprises/crvouga-enterprise/settings/actions> before any move back to the org.
+5. **Before another transfer**, check [enterprise Actions policy](https://github.com/enterprises/crvouga-enterprise/settings/actions), sign in again and verify a small org workflow starts and completes. See [concurrency checks](lessons.md#actions-concurrency).
 6. **Security features were reset by the transfer; restored.** Secret scanning and push protection read `disabled` afterwards; both are enabled again on all 89 public, non-archived repos (the account default for new public repos). CodeQL default setup read `not-configured` everywhere. CodeQL is correct for 101 repos (only `gamezilla` had it before 2026-11-20; the org had switched it on for 75 repos) and was restored on `gamezilla` (`actions`, `javascript-typescript`). `migrate.sh record` now captures both for next time.
 7. **gamezilla `main` is still red on #444.** #447 was merged with the admin bypass, so the migration change is in. `main` still fails the Storybook integration shards because #444 put unmigrated game screens inside the new stage shell; every later PR will hit the same wall until #444 is backed out (inverse patch on the Mac Studio: `~/.t3/scratch/2026-11-22-act-as-the-implementation-sub-7d8af5a1/undo-444.patch`) or the in-game migration lands.
 8. **This repo is public.** The docs name only public repos. Say so if you would rather make it private and track private repos by name.
