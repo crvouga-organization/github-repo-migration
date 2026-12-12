@@ -32,7 +32,6 @@ my (%name, %img);
 sub load { my ($f, $h) = @_; return unless $f; open my $fh, '<', $f or return;
   while (<$fh>) { chomp; $h->{lc $_} = $_ if length } close $fh }
 load($ENV{NAMES}, \%name); load($ENV{IMAGES}, \%img);
-my $have_img = scalar %img;
 
 # Longest prefix of a token that is a moved repo name, plus the leftover suffix.
 sub split_name { my $tok = shift; my $t = $tok;
@@ -50,16 +49,17 @@ my $ctx = qr{(?:api\.github\.com/repos/|githubusercontent\.com/|github\.com[/:]|
 
 sub rewrite_line { my $l = shift;
   # ghcr.io/$FROM/<image>
-  $l =~ s{\bghcr\.io/\Q$FROM\E/([a-z0-9][a-z0-9._-]*)}{
+  $l =~ s{\bghcr\.io/\Q$FROM\E/([a-z0-9][a-z0-9._-]*(?:/[a-z0-9][a-z0-9._-]*)*)}{
     my $i = $1; (my $b = $i) =~ s/[._-]+$//;
-    (!$have_img || $img{lc $b}) ? "ghcr.io/$TO/$i" : "ghcr.io/$FROM/$i" }gie;
+    $img{lc $b} ? "ghcr.io/$TO/$i" : "ghcr.io/$FROM/$i" }gie;
   # $FROM.github.io/<repo>
   $l =~ s{\b\Q$FROM\E\.github\.io/([A-Za-z0-9_.-]+)}{
     my $tok = $1; my ($n, $rest) = split_name($tok);
     defined $n ? lc($TO) . ".github.io/$name{lc $n}$rest" : "$FROM.github.io/$tok" }gie;
   # $FROM/<repo>
-  my $pre = $anchored ? qr{($ctx)} : qr{()};
-  $l =~ s{$pre(?<![A-Za-z0-9_-])\Q$FROM\E/([A-Za-z0-9_.-]+)}{
+  my $workflow = qr{(?:infra_github_repo:\s*["']?|github\.repository\s*[!=]=\s*["']|"(?:github_repo|infra_repo)"\s*:\s*")};
+  my $pre = $anchored ? qr{($ctx|$workflow)} : qr{()};
+  $l =~ s{$pre(?<!ghcr\.io/)(?<![\@A-Za-z0-9_-])\Q$FROM\E/([A-Za-z0-9_.-]+)}{
     my ($p, $tok) = ($1, $2); my ($n, $rest) = split_name($tok);
     defined $n ? "$p$TO/$name{lc $n}$rest" : "$p$FROM/$tok" }gie;
   return $l }

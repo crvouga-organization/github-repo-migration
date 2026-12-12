@@ -5,7 +5,7 @@ account [`crvouga`](https://github.com/crvouga) and the organization
 [`crvouga-organization`](https://github.com/crvouga-organization), in either
 direction.
 
-**Where the repos live right now: `crvouga` (personal account).**
+**Where the repos live right now: `crvouga-organization` (organization).**
 See [docs/status.md](docs/status.md) for the current migration and what is left.
 
 ## For agents: start here
