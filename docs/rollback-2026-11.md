@@ -2,7 +2,7 @@
 
 Historical snapshot only. See [current status](status.md) before taking action.
 
-**Last updated:** 2026-12-12 (Support follow-up only; migration checklist as of 2026-11-22 05:45 UTC)
+**Last updated:** 2026-12-14 (emulates publishing update, migration checklist as of 2026-11-22 05:45 UTC)
 **State:** repos moved and verified; machines repointed; **reference fixes inside repos in progress.**
 
 Local state for this run (not in git): `state/crvouga-organization--crvouga/` on
@@ -46,7 +46,7 @@ Actions job limit. Verify it with Support before transferring repositories.
 |---|---|---|---|
 | MacBook Air | 12 working clones (+98 scratch clones from the earlier migration) | 0 | 0 changed |
 | Mac Studio | 5 (`gitty`, `gamezilla`, `atlas`, `dev-fleet`, `personal`) | 0 | 0 changed |
-| MS-A2 | 7 (`mockingbird` ×2, `dev-fleet` source, `atlas`, `personal`, `agent-skills`, `gamezilla`) | 0 | 0 changed |
+| MS-A2 | 7 (`emulates` ×2, `dev-fleet` source, `atlas`, `personal`, `agent-skills`, `gamezilla`) | 0 | 0 changed |
 
 Worktrees share their main clone's config, so they are covered. Not changed (works through redirects, report only):
 
@@ -69,7 +69,7 @@ Its OpenTofu apply generates the `publish.yml` caller workflow in the app repos.
 | Repo | Lines | What is in there | Who | Status |
 |---|---|---|---|---|
 | personal | 446 (+32 review) | Deploy gate on repo name, OpenTofu `owner`, inventory, generated `llms*.txt`, portfolio data | done | ✅ PRs [#341](https://github.com/crvouga/personal/pull/341) and [#342](https://github.com/crvouga/personal/pull/342) merged; `main` CI green; Deploy ran; OpenTofu plan clean on all four roots (no repo created, destroyed or replaced); 6 rulesets re-created by the apply. Two lines still name the org on purpose (Vault accepts both owners). |
-| mockingbird | 948 (+403 review) | mostly generated docs/`llms.txt`, package metadata, release + health scripts | done, except npm | ✅ PR [#892](https://github.com/crvouga/mockingbird/pull/892) merged; CI and Publish image green on `main`; deploy through `personal` succeeded. ❌ Release fails with npm `ENEEDAUTH`: the packages' npm trusted publisher was switched to the org on 2026-11-21 (see "Needs the owner"). |
+| emulates (current name) | 948 (+403 review) | mostly generated docs/`llms.txt`, package metadata, release + health scripts | npm follow-up superseded | ✅ PR [#892](https://github.com/crvouga-organization/emulates/pull/892) merged. CI and Publish image passed on `main`. Deployment through `personal` succeeded. The npm release failed with `ENEEDAUTH` (see item 3 under "Needs the owner"). |
 | atlas | 306 (+11) | schema `$id` URLs, docs, generated `llms*.txt`, release + health scripts, image owner | done | ✅ PR [#116](https://github.com/crvouga/atlas/pull/116) merged; `main` green; `ghcr.io/crvouga/atlas` and `atlas-insecure` republished and public |
 | gamezilla | 60 + owner ID | text links, plus the numeric owner ID in `libs/infra-shared-ts/tofu/global.tfvars.json` and the `PRODUCT_IDENTITY_JSON` repo variable | merged | ✅ PR [#447](https://github.com/crvouga/gamezilla/pull/447) merged 05:41 UTC **with the admin bypass on the owner's instruction**: `verify:end` was red on 11 Storybook integration shards caused by #444 (merged unchecked during the outage), not by this PR. `main` now has the owner ID, references, lint, generated-file and story fixes. Open: `main` still fails those shards until #444 is resolved; Release (AWS trust) to be checked. |
 | dev-fleet | 49 (+2) | package metadata, schema URLs, release | done | ✅ PR [#199](https://github.com/crvouga/dev-fleet/pull/199) merged; CI + Release green; `@crvouga/dev-fleet@0.9.5` published from `crvouga/dev-fleet` (npm trust works) |
@@ -117,7 +117,7 @@ triggers a publish that calls into `personal`.
 
 1. ~~Branch protection~~ **restored.** The rulesets on 8 repos had been deleted in the org on 2026-11-22 00:37 UTC. The org audit log keeps each deleted ruleset's full definition; `scripts/restore-rulesets.sh` re-created the three that were still missing (dev-fleet, gitty `main`, gamezilla `main`). The other six had already been re-created at 02:40 UTC.
 2. ~~GitHub Apps~~ **nothing to do.** No repo has had an app-created deployment since 2026-09-22 (Vercel, one repo) / 2026-05-21 (Railway); deploys go through `personal` now. Two 2021 Heroku webhooks (gamezilla-app, screenshot-service) answer 404 on every delivery, before and after the move: dead integrations.
-3. **npm trusted publishers for mockingbird (needs your npm 2FA).** All `@crvouga/mockingbird*` packages (133) were published from the org on 2026-11-21, which re-pointed their trusted publisher at `crvouga-organization/mockingbird`. Release from `crvouga/mockingbird` fails with `ENEEDAUTH` until you run, in an up-to-date mockingbird checkout: `npm login && bun run release:seed -- --trust-only`. Then dispatch Release on the head. dev-fleet needs nothing: `@crvouga/dev-fleet@0.9.5` published from `crvouga/dev-fleet` after the move. Optional: `npm trust list @crvouga/dev-fleet` and revoke an entry naming the org, if one exists.
+3. **npm trusted publishing for emulates — superseded.** On 2026-11-21 the organization published all 133 packages then maintained by the project. Their trusted publishers pointed to the organization’s repository, so the release from the personal account failed with `ENEEDAUTH` after the rollback. The release workflow now uses trusted publishing for the single unscoped [`emulates` package](https://www.npmjs.com/package/emulates). No manual publisher changes or release rerun are needed. Separately, `@crvouga/dev-fleet@0.9.5` published from `crvouga/dev-fleet` after the move.
 4. **Org container images**: 61 images were copied to `ghcr.io/crvouga-organization` (private). Four repos published there since (atlas, pillbox, normalizer.app, moviefinder.app-go); their newest images are only in the org until those repos publish to `ghcr.io/crvouga` again. Delete the org copies once nothing pulls from them: <https://github.com/orgs/crvouga-organization/packages>.
 5. **Before another transfer**, check [enterprise Actions policy](https://github.com/enterprises/crvouga/settings/actions), sign in again and verify a small org workflow starts and completes. See [concurrency checks](lessons.md#actions-concurrency).
 6. **Security features were reset by the transfer; restored.** Secret scanning and push protection read `disabled` afterwards; both are enabled again on all 89 public, non-archived repos (the account default for new public repos). CodeQL default setup read `not-configured` everywhere. CodeQL is correct for 101 repos (only `gamezilla` had it before 2026-11-20; the org had switched it on for 75 repos) and was restored on `gamezilla` (`actions`, `javascript-typescript`). `migrate.sh record` now captures both for next time.
